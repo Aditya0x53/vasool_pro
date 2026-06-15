@@ -1,0 +1,9 @@
+arb-dir: lib/core/localization/arb
+template-arb-file: app_ta.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+preferred-supported-locales:
+  - ta
+  - en
+synthetic-package: false
+output-dir: lib/core/localization/generated

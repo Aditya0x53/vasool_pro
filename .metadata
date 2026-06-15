@@ -1,0 +1,8 @@
+name: vasool_pro
+description: VASOOL PRO - Tamil Nadu finance collection app
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
