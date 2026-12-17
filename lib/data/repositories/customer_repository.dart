@@ -37,8 +37,32 @@ class CustomerRepository {
 
   Future<List<CustomerModel>> getAll() async {
     final db = await _db;
-    final rows = await db.query('customers', orderBy: 'name ASC');
+    final rows = await db.query(
+      'customers',
+      orderBy: 'stop_order ASC, name ASC',
+    );
     return rows.map(CustomerModel.fromMap).toList();
+  }
+
+  Future<List<CustomerModel>> getByDay(int day, {String? areaId}) async {
+    final db = await _db;
+    if (areaId != null && areaId.isNotEmpty) {
+      final rows = await db.query(
+        'customers',
+        where: 'collection_day = ? AND area_id = ?',
+        whereArgs: [day, areaId],
+        orderBy: 'stop_order ASC, name ASC',
+      );
+      return rows.map(CustomerModel.fromMap).toList();
+    } else {
+      final rows = await db.query(
+        'customers',
+        where: 'collection_day = ?',
+        whereArgs: [day],
+        orderBy: 'stop_order ASC, name ASC',
+      );
+      return rows.map(CustomerModel.fromMap).toList();
+    }
   }
 
   Future<CustomerModel?> getById(String id) async {
@@ -75,7 +99,7 @@ class CustomerRepository {
       'customers',
       where: 'area_id = ?',
       whereArgs: [areaId],
-      orderBy: 'name ASC',
+      orderBy: 'stop_order ASC, name ASC',
     );
     return rows.map(CustomerModel.fromMap).toList();
   }
@@ -95,6 +119,7 @@ class CustomerRepository {
     String? areaId,
     String? collectorId,
     String? searchQuery,
+    int? collectionDay,
   }) async {
     final conditions = <String>[];
     final args = <Object?>[];
@@ -103,10 +128,17 @@ class CustomerRepository {
       conditions.add('area_id = ?');
       args.add(areaId);
     }
+
     if (collectorId != null && collectorId.isNotEmpty) {
       conditions.add('collector_id = ?');
       args.add(collectorId);
     }
+
+    if (collectionDay != null) {
+      conditions.add('collection_day = ?');
+      args.add(collectionDay);
+    }
+
     if (searchQuery != null && searchQuery.trim().isNotEmpty) {
       final pattern = '%${searchQuery.trim()}%';
       conditions.add(
@@ -120,7 +152,7 @@ class CustomerRepository {
       'customers',
       where: conditions.isEmpty ? null : conditions.join(' AND '),
       whereArgs: conditions.isEmpty ? null : args,
-      orderBy: 'name ASC',
+      orderBy: 'stop_order ASC, name ASC',
     );
     return rows.map(CustomerModel.fromMap).toList();
   }
@@ -178,6 +210,8 @@ class CustomerRepository {
     String? notes,
     double? latitude,
     double? longitude,
+    int collectionDay = 1,
+    int stopOrder = 0,
   }) async {
     if (name.trim().isEmpty) {
       throw const CustomerRepositoryException('Customer name is required');
@@ -201,6 +235,8 @@ class CustomerRepository {
       notes: notes?.trim(),
       latitude: latitude,
       longitude: longitude,
+      collectionDay: collectionDay,
+      stopOrder: stopOrder,
       createdAt: now,
       updatedAt: now,
       syncStatus: SyncStatus.pending,

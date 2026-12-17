@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vasool_pro/app.dart';
 import 'package:vasool_pro/core/providers/repository_providers.dart';
+import 'package:vasool_pro/core/widgets/voice_search_field.dart';
+import 'package:vasool_pro/data/models/customer_model.dart';
 
 class GlobalSearchScreen extends ConsumerStatefulWidget {
   const GlobalSearchScreen({super.key});
@@ -16,15 +18,26 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
   List<dynamic> _results = [];
   bool _searching = false;
 
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   Future<void> _search(String query) async {
-    if (query.length < 2) {
-      setState(() => _results = []);
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) {
+      setState(() {
+        _results = [];
+        _searching = false;
+      });
       return;
     }
     setState(() => _searching = true);
     final customers =
-        await ref.read(customerRepositoryProvider).search(query);
-    final areas = await ref.read(areaRepositoryProvider).search(query);
+        await ref.read(customerRepositoryProvider).search(trimmed);
+    final areas = await ref.read(areaRepositoryProvider).search(trimmed);
+    if (!mounted) return;
     setState(() {
       _results = [...customers, ...areas];
       _searching = false;
@@ -41,13 +54,11 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
-            child: TextField(
+            child: VoiceSearchField(
               controller: _controller,
               autofocus: true,
-              decoration: InputDecoration(
-                hintText: l10n.search,
-                prefixIcon: const Icon(Icons.search),
-              ),
+              sessionKey: 'global_search',
+              hintText: '${l10n.search} (${l10n.customerName} / ${l10n.phone})...',
               onChanged: _search,
             ),
           ),
@@ -57,13 +68,14 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
               itemCount: _results.length,
               itemBuilder: (_, i) {
                 final item = _results[i];
-                final isCustomer = item.runtimeType.toString().contains('Customer');
+                final isCustomer = item is CustomerModel;
                 return ListTile(
                   leading: Icon(
                     isCustomer ? Icons.person : Icons.location_city,
                   ),
                   title: Text(item.name),
-                  subtitle: Text(isCustomer ? item.phone : (item.description ?? '')),
+                  subtitle:
+                      Text(isCustomer ? item.phone : (item.description ?? '')),
                   onTap: () {
                     if (isCustomer) {
                       context.push('/customers/${item.id}');

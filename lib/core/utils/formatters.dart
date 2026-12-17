@@ -26,10 +26,12 @@ class DateFormatter {
   static final DateFormat _display = DateFormat('dd MMM yyyy');
   static final DateFormat _displayWithTime = DateFormat('dd MMM yyyy, hh:mm a');
   static final DateFormat _iso = DateFormat('yyyy-MM-dd');
+  static final DateFormat _timeOnly = DateFormat('hh:mm a');
 
   static String display(DateTime date) => _display.format(date);
   static String displayWithTime(DateTime date) => _displayWithTime.format(date);
   static String iso(DateTime date) => _iso.format(date);
+  static String formatTime(DateTime date) => _timeOnly.format(date);
   static DateTime parseIso(String value) => _iso.parse(value);
 }
 

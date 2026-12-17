@@ -3,29 +3,39 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  static const Color primary = Color(0xFFFF5A36);
-  static const Color secondary = Color(0xFF0F172A);
-  static const Color success = Color(0xFF16A34A);
-  static const Color warning = Color(0xFFF59E0B);
-  static const Color error = Color(0xFFDC2626);
+  // Concept 2: BharatPe / Khatabook 2.0 Field Ledger Palette
+  static const Color primary = Color(0xFF1E40AF); // Royal Blue
+  static const Color primaryLight = Color(0xFF3B82F6);
+  static const Color accent = Color(0xFF2563EB);
+  static const Color secondary = Color(0xFF0F172A); // Deep Slate Navy
+  static const Color success = Color(0xFF059669); // High-contrast Emerald Green
+  static const Color warning = Color(0xFFD97706); // High-contrast Amber Gold
+  static const Color error = Color(0xFFDC2626); // Crimson Red
 
   static const Color paid = success;
   static const Color partial = warning;
   static const Color overdue = error;
-  static const Color pendingStatus = Color(0xFF94A3B8);
+  static const Color pendingStatus = Color(0xFF64748B);
+
+  static const Color surface = Colors.white;
+  static const Color background = Color(0xFFF8FAFC); // Clean Slate Canvas
+  static const Color cardBorder = Color(0xFFE2E8F0); // Crisp 1px hair-line border
+  static const Color textPrimary = Color(0xFF0F172A);
+  static const Color textSecondary = Color(0xFF64748B);
+  static const Color headerBackground = Color(0xFF0F172A);
 
   static Color glassBackground(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return isDark
-        ? Colors.white.withValues(alpha: 0.08)
-        : Colors.white.withValues(alpha: 0.72);
+        ? const Color(0xFF1E293B)
+        : Colors.white;
   }
 
   static Color glassBorder(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return isDark
-        ? Colors.white.withValues(alpha: 0.12)
-        : Colors.white.withValues(alpha: 0.9);
+        ? const Color(0xFF334155)
+        : const Color(0xFFE2E8F0);
   }
 }
 
@@ -34,7 +44,7 @@ class AppConstants {
 
   static const String appName = 'VASOOL PRO';
   static const String dbName = 'vasool_pro.db';
-  static const int dbVersion = 1;
+  static const int dbVersion = 3; // Bumped to 3 for Day-Wise Routes & Revoke Audit
   static const double defaultInterestRate = 25.0;
   static const int defaultDurationWeeks = 10;
   static const String defaultLocale = 'ta';
@@ -47,16 +57,6 @@ class AppConstants {
 
 enum UserRole { admin, collector }
 
-enum InstallmentStatus { pending, paid, partial, overdue }
-
-enum LoanStatus { active, closed }
-
-enum PaymentType { full, partial, advance, penalty, missed }
-
-enum ExpenseCategory { fuel, travel, salary, office, other }
-
-enum SyncStatus { synced, pending, conflict }
-
 extension UserRoleX on UserRole {
   String get value => name;
 
@@ -68,46 +68,67 @@ extension UserRoleX on UserRole {
   }
 }
 
+enum InstallmentStatus { pending, paid, partial, overdue }
+
 extension InstallmentStatusX on InstallmentStatus {
   String get value => name;
 
-  static InstallmentStatus fromString(String value) {
+  static InstallmentStatus fromString(String val) {
     return InstallmentStatus.values.firstWhere(
-      (e) => e.name == value,
+      (e) => e.name == val,
       orElse: () => InstallmentStatus.pending,
     );
   }
 }
 
+enum LoanStatus { active, closed, overdue, writtenOff }
+
 extension LoanStatusX on LoanStatus {
   String get value => name;
 
-  static LoanStatus fromString(String value) {
+  static LoanStatus fromString(String val) {
     return LoanStatus.values.firstWhere(
-      (e) => e.name == value,
+      (e) => e.name == val,
       orElse: () => LoanStatus.active,
     );
   }
 }
 
+enum PaymentType { full, partial, advance, penalty, missed }
+
 extension PaymentTypeX on PaymentType {
   String get value => name;
 
-  static PaymentType fromString(String value) {
+  static PaymentType fromString(String val) {
     return PaymentType.values.firstWhere(
-      (e) => e.name == value,
+      (e) => e.name == val,
       orElse: () => PaymentType.full,
     );
   }
 }
 
+enum ExpenseCategory { fuel, travel, salary, office, other }
+
 extension ExpenseCategoryX on ExpenseCategory {
   String get value => name;
 
-  static ExpenseCategory fromString(String value) {
+  static ExpenseCategory fromString(String val) {
     return ExpenseCategory.values.firstWhere(
-      (e) => e.name == value,
+      (e) => e.name == val,
       orElse: () => ExpenseCategory.other,
+    );
+  }
+}
+
+enum SyncStatus { pending, synced, conflict }
+
+extension SyncStatusX on SyncStatus {
+  String get value => name;
+
+  static SyncStatus fromString(String val) {
+    return SyncStatus.values.firstWhere(
+      (e) => e.name == val,
+      orElse: () => SyncStatus.synced,
     );
   }
 }

@@ -26,8 +26,37 @@ class AppDatabase {
       onUpgrade: _onUpgrade,
     );
 
+    await _ensureColumnsExist(db);
     await SampleDataSeeder.seedIfEmpty(db);
     return db;
+  }
+
+  Future<void> _ensureColumnsExist(Database db) async {
+    final migrations = [
+      ('users', 'area_id', 'TEXT'),
+      ('users', 'served_areas', 'TEXT'),
+      ('audit_logs', 'updated_at', 'TEXT'),
+      ('areas', 'collection_day', 'INTEGER DEFAULT 1'),
+      ('areas', 'route_order', 'INTEGER DEFAULT 0'),
+      ('customers', 'collection_day', 'INTEGER DEFAULT 1'),
+      ('customers', 'stop_order', 'INTEGER DEFAULT 0'),
+      ('collections', 'is_revoked', 'INTEGER DEFAULT 0'),
+      ('collections', 'revoked_at', 'TEXT'),
+      ('collections', 'revoked_by', 'TEXT'),
+      ('collections', 'revoke_reason', 'TEXT'),
+    ];
+
+    for (final (table, column, definition) in migrations) {
+      try {
+        final tableInfo = await db.rawQuery('PRAGMA table_info($table)');
+        final hasColumn = tableInfo.any((col) => col['name'] == column);
+        if (!hasColumn) {
+          await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
+        }
+      } catch (_) {
+        // Ignored if table doesn't exist yet
+      }
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -40,6 +69,8 @@ class AppDatabase {
         phone TEXT,
         role TEXT NOT NULL,
         is_active INTEGER DEFAULT 1,
+        area_id TEXT,
+        served_areas TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         sync_status TEXT DEFAULT 'synced'
@@ -51,6 +82,8 @@ class AppDatabase {
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         description TEXT,
+        collection_day INTEGER DEFAULT 1,
+        route_order INTEGER DEFAULT 0,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         sync_status TEXT DEFAULT 'synced'
@@ -84,6 +117,8 @@ class AppDatabase {
         notes TEXT,
         latitude REAL,
         longitude REAL,
+        collection_day INTEGER DEFAULT 1,
+        stop_order INTEGER DEFAULT 0,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         sync_status TEXT DEFAULT 'synced',
@@ -145,6 +180,10 @@ class AppDatabase {
         payment_type TEXT DEFAULT 'full',
         latitude REAL,
         longitude REAL,
+        is_revoked INTEGER DEFAULT 0,
+        revoked_at TEXT,
+        revoked_by TEXT,
+        revoke_reason TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         sync_status TEXT DEFAULT 'synced',
@@ -189,6 +228,7 @@ class AppDatabase {
         user_id TEXT,
         details TEXT,
         created_at TEXT NOT NULL,
+        updated_at TEXT,
         sync_status TEXT DEFAULT 'synced'
       )
     ''');
@@ -226,6 +266,16 @@ class AppDatabase {
     await _createDefaultAdmin(db);
   }
 
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE users ADD COLUMN area_id TEXT');
+      await db.execute('ALTER TABLE users ADD COLUMN served_areas TEXT');
+    }
+    if (oldVersion < 3) {
+      await _ensureColumnsExist(db);
+    }
+  }
+
   Future<void> _createDefaultAdmin(Database db) async {
     final now = DateTime.now().toIso8601String();
     await db.insert('users', {
@@ -239,10 +289,6 @@ class AppDatabase {
       'created_at': now,
       'updated_at': now,
     });
-  }
-
-  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Future migrations
   }
 
   Future<void> close() async {

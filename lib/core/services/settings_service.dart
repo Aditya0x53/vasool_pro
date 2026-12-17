@@ -13,6 +13,7 @@ class AppSettings {
     this.rememberLogin = false,
     this.savedUsername,
     this.pinHash,
+    this.hasSeenOnboarding = false,
   });
 
   final String locale;
@@ -22,6 +23,7 @@ class AppSettings {
   final bool rememberLogin;
   final String? savedUsername;
   final String? pinHash;
+  final bool hasSeenOnboarding;
 
   AppSettings copyWith({
     String? locale,
@@ -31,6 +33,7 @@ class AppSettings {
     bool? rememberLogin,
     String? savedUsername,
     String? pinHash,
+    bool? hasSeenOnboarding,
   }) {
     return AppSettings(
       locale: locale ?? this.locale,
@@ -40,6 +43,7 @@ class AppSettings {
       rememberLogin: rememberLogin ?? this.rememberLogin,
       savedUsername: savedUsername ?? this.savedUsername,
       pinHash: pinHash ?? this.pinHash,
+      hasSeenOnboarding: hasSeenOnboarding ?? this.hasSeenOnboarding,
     );
   }
 }
@@ -57,6 +61,7 @@ class SettingsService {
   static const _rememberKey = 'remember_login';
   static const _usernameKey = 'saved_username';
   static const _pinHashKey = 'pin_hash';
+  static const _onboardingKey = 'has_seen_onboarding';
 
   AppSettings load() {
     final themeIndex = _prefs.getInt(_themeKey) ?? 0;
@@ -68,6 +73,7 @@ class SettingsService {
       rememberLogin: _prefs.getBool(_rememberKey) ?? false,
       savedUsername: _prefs.getString(_usernameKey),
       pinHash: _box.get(_pinHashKey) as String?,
+      hasSeenOnboarding: _prefs.getBool(_onboardingKey) ?? false,
     );
   }
 
@@ -83,6 +89,7 @@ class SettingsService {
     if (settings.pinHash != null) {
       await _box.put(_pinHashKey, settings.pinHash);
     }
+    await _prefs.setBool(_onboardingKey, settings.hasSeenOnboarding);
   }
 
   Future<void> setLocale(String locale) async {
@@ -91,6 +98,10 @@ class SettingsService {
 
   Future<void> setThemeMode(ThemeMode mode) async {
     await _prefs.setInt(_themeKey, mode.index);
+  }
+
+  Future<void> setHasSeenOnboarding(bool seen) async {
+    await _prefs.setBool(_onboardingKey, seen);
   }
 }
 
@@ -127,6 +138,11 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   Future<void> setThemeMode(ThemeMode mode) async {
     state = state.copyWith(themeMode: mode);
     await _service.setThemeMode(mode);
+  }
+
+  Future<void> setHasSeenOnboarding(bool seen) async {
+    state = state.copyWith(hasSeenOnboarding: seen);
+    await _service.setHasSeenOnboarding(seen);
   }
 }
 

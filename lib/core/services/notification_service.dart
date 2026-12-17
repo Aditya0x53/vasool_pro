@@ -1,4 +1,3 @@
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +8,7 @@ import 'package:vasool_pro/core/utils/formatters.dart';
 
 enum NotificationType { dueReminder, missedPayment, general }
 
-/// Local notifications + FCM token management for VASOOL PRO.
+/// Local notifications for VASOOL PRO (Android-only).
 class NotificationService {
   NotificationService();
 
@@ -22,10 +21,8 @@ class NotificationService {
       'Payment due reminders and collection alerts';
 
   bool _initialized = false;
-  String? _fcmToken;
 
   bool get isInitialized => _initialized;
-  String? get fcmToken => _fcmToken;
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -35,23 +32,16 @@ class NotificationService {
 
     const androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
-    const iosSettings = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
-    );
 
     await _plugin.initialize(
       const InitializationSettings(
         android: androidSettings,
-        iOS: iosSettings,
       ),
       onDidReceiveNotificationResponse: _onNotificationTapped,
     );
 
     await _createAndroidChannel();
     await _requestPermissions();
-    await _refreshFcmToken();
 
     _initialized = true;
   }
@@ -75,35 +65,10 @@ class NotificationService {
         .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>()
         ?.requestNotificationsPermission();
-
-    await _plugin
-        .resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin>()
-        ?.requestPermissions(alert: true, badge: true, sound: true);
-
-    await FirebaseMessaging.instance.requestPermission();
   }
-
-  /// FCM token placeholder — stores token for future server registration.
-  Future<String?> _refreshFcmToken() async {
-    try {
-      _fcmToken = await FirebaseMessaging.instance.getToken();
-      if (kDebugMode) {
-        debugPrint('[NotificationService] FCM token: $_fcmToken');
-      }
-      return _fcmToken;
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('[NotificationService] FCM token unavailable: $e');
-      }
-      return null;
-    }
-  }
-
-  Future<String?> getFcmToken() => _refreshFcmToken();
 
   NotificationDetails _details(NotificationType type) {
-    final android = AndroidNotificationDetails(
+    const android = AndroidNotificationDetails(
       _androidChannelId,
       _androidChannelName,
       channelDescription: _androidChannelDescription,
@@ -111,16 +76,10 @@ class NotificationService {
       priority: Priority.high,
       color: AppColors.primary,
       icon: '@mipmap/ic_launcher',
-      styleInformation: const DefaultStyleInformation(true, true),
+      styleInformation: DefaultStyleInformation(true, true),
     );
 
-    const ios = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
-
-    return NotificationDetails(android: android, iOS: ios);
+    return const NotificationDetails(android: android);
   }
 
   int _notificationId(String key) => key.hashCode.abs() % 2147483647;
@@ -177,7 +136,7 @@ class NotificationService {
     await _plugin.zonedSchedule(
       id,
       'தவறிய கட்டணம்',
-      '$customerName — ${CurrencyFormatter.format(amount)} கட்டணம் ${DateFormatter.display(missedDate)} அன்று தவறியுள்ளது',
+      '$customerName — ${CurrencyFormatter.format(amount)} kontraktam ${DateFormatter.display(missedDate)} arrival tharavilla',
       tz.TZDateTime.from(alertTime, tz.local),
       _details(NotificationType.missedPayment),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,

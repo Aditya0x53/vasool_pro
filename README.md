@@ -12,7 +12,7 @@ Tamil-first production loan collection management app for Tamil Nadu finance bus
 - **Dashboard** with charts (collection growth, area performance)
 - **Roles** — Admin & Collector
 - **Material 3** light/dark themes
-- Firebase-ready (Auth, FCM, Analytics, Storage, Firestore)
+- **Fully offline** - No external dependencies required
 
 ## Default Login
 
@@ -25,7 +25,6 @@ Tamil-first production loan collection management app for Tamil Nadu finance bus
 
 - Flutter SDK 3.16+ (stable channel)
 - Android Studio / Xcode for mobile builds
-- Firebase project (optional for sync; app works fully offline)
 
 ## Setup
 
@@ -33,13 +32,6 @@ Tamil-first production loan collection management app for Tamil Nadu finance bus
 cd f:\vasool_pro
 flutter pub get
 ```
-
-### Firebase (optional)
-
-1. Create a Firebase project at [Firebase Console](https://console.firebase.google.com)
-2. Install FlutterFire CLI: `dart pub global activate flutterfire_cli`
-3. Run: `flutterfire configure`
-4. Replace placeholder in `lib/core/services/firebase_service.dart` if needed
 
 ### Google Maps (optional)
 

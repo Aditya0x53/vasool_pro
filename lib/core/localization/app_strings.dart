@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vasool_pro/core/constants/app_constants.dart';
 
 /// Tamil-first localization with optional English via settings.
 class AppStrings {
@@ -145,6 +146,10 @@ class AppStrings {
   String get invalidCredentials => _s('invalidCredentials');
   String get enterPin => _s('enterPin');
   String get setPin => _s('setPin');
+  String get adminSignupTitle => _s('adminSignupTitle');
+  String get adminSignupSubtitle => _s('adminSignupSubtitle');
+  String get createAccount => _s('createAccount');
+  String get alreadyHaveAccount => _s('alreadyHaveAccount');
   String get camera => _s('camera');
   String get gallery => _s('gallery');
   String get todayReport => _s('todayReport');
@@ -160,17 +165,17 @@ class AppStrings {
   String get exportExcel => _s('exportExcel');
   String get exportCsv => _s('exportCsv');
 
-  String expenseCategory(ExpenseCategoryKey key) {
-    switch (key) {
-      case ExpenseCategoryKey.fuel:
+  String expenseCategory(ExpenseCategory category) {
+    switch (category) {
+      case ExpenseCategory.fuel:
         return _s('expenseCategoryFuel');
-      case ExpenseCategoryKey.travel:
+      case ExpenseCategory.travel:
         return _s('expenseCategoryTravel');
-      case ExpenseCategoryKey.salary:
+      case ExpenseCategory.salary:
         return _s('expenseCategorySalary');
-      case ExpenseCategoryKey.office:
+      case ExpenseCategory.office:
         return _s('expenseCategoryOffice');
-      case ExpenseCategoryKey.other:
+      case ExpenseCategory.other:
         return _s('expenseCategoryOther');
     }
   }
@@ -254,7 +259,7 @@ class AppStrings {
     'weeks': 'வாரங்கள்',
     'total': 'மொத்தம்',
     'collection': 'வசூல்',
-    'todayCollectionTitle': 'இன்றைய வசூல்',
+    'todayCollectionTitle': 'இன்றைய vehículo',
     'date': 'தேதி',
     'amount': 'தொகை',
     'quickPay': 'விரைவு வசூல்',
@@ -312,7 +317,7 @@ class AppStrings {
     'collections': 'வசூல்கள்',
     'documents': 'ஆவணங்கள்',
     'nextDueDate': 'அடுத்த தவணை தேதி',
-    'totalPaid': 'மொத்தம் செலுத்தியது',
+    'totalPaid': 'மொத்தம் solvent',
     'remainingAmount': 'மீதமுள்ள தொகை',
     'receipt': 'ரசீது',
     'receiptNumber': 'ரசீது எண்',
@@ -345,11 +350,15 @@ class AppStrings {
     'createCollector': 'வசூலிப்பாளர் உருவாக்கு',
     'admin': 'நிர்வாகி',
     'role': 'பங்கு',
-    'logout': 'வெளியேறு',
+    'logout': 'வெலியேறு',
     'welcomeBack': 'மீண்டும் வரவேற்கிறோம்',
     'invalidCredentials': 'தவறான பயனர் பெயர் அல்லது கடவுச்சொல்',
     'enterPin': 'PIN உள்ளிடவும்',
     'setPin': 'PIN அமைக்கவும்',
+    'adminSignupTitle': 'அட்மின்公司注册',
+    'adminSignupSubtitle': 'வசூல் PRO கสิksam între sinhala ń ප්‍රතිඵල',
+    'createAccount': ' கணக்கு உருவாக்கு',
+    'alreadyHaveAccount': 'ഐ siège پہلے kř accounting مع وجود',
     'camera': 'கேமரா',
     'gallery': 'கேலரி',
   };
@@ -509,13 +518,11 @@ class AppStrings {
     'invalidCredentials': 'Invalid username or password',
     'enterPin': 'Enter PIN',
     'setPin': 'Set PIN',
+    'adminSignupTitle': 'Admin Sign Up',
+    'adminSignupSubtitle': 'Create your admin account to get started',
+    'createAccount': 'Create Account',
+    'alreadyHaveAccount': 'Already have an account?',
     'camera': 'Camera',
     'gallery': 'Gallery',
   };
-}
-
-enum ExpenseCategoryKey { fuel, travel, salary, office, other }
-
-extension AppStringsContext on BuildContext {
-  AppStrings get strings => AppStrings(Localizations.localeOf(this));
 }

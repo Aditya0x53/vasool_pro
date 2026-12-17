@@ -1,4 +1,3 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,9 +5,6 @@ import 'package:vasool_pro/app.dart';
 import 'package:vasool_pro/core/constants/app_constants.dart';
 import 'package:vasool_pro/core/providers/repository_providers.dart';
 import 'package:vasool_pro/core/utils/formatters.dart';
-import 'package:vasool_pro/core/widgets/glass_card.dart';
-import 'package:vasool_pro/core/widgets/stat_card.dart';
-import 'package:vasool_pro/data/models/collection_model.dart';
 
 final dashboardStatsProvider = FutureProvider((ref) async {
   return ref.read(dashboardRepositoryProvider).getDashboardStats();
@@ -23,23 +19,59 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final statsAsync = ref.watch(dashboardStatsProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return statsAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('$e')),
+      loading: () => Container(
+        height: 110,
+        margin: EdgeInsets.symmetric(
+          horizontal: compact ? 16 : 16,
+          vertical: 6,
+        ),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E293B) : const Color(0xFF0B192C),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: const Center(
+          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+        ),
+      ),
+      error: (e, _) => Container(
+        height: 80,
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.red.shade50,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.red.shade200),
+        ),
+        child: Center(
+          child: Text(
+            'Error loading stats: $e',
+            style: const TextStyle(color: Colors.red),
+          ),
+        ),
+      ),
       data: (stats) {
+        final totalTarget = stats.todayCollection + stats.outstandingAmount;
+        final progress = totalTarget > 0 ? (stats.todayCollection / totalTarget).clamp(0.0, 1.0) : 0.0;
+        final percentInt = (progress * 100).toInt();
+
         return Padding(
-          padding: EdgeInsets.all(compact ? 12 : 16),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 16 : 16,
+            vertical: compact ? 6 : 12,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              if (!compact)
+              if (!compact) ...[
                 Row(
                   children: [
                     Expanded(
                       child: Text(
                         l10n.dashboard,
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),
                       ),
@@ -50,160 +82,177 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: compact ? 1.6 : 1.4,
-                children: [
-                  StatCard(
-                    label: l10n.totalCustomers,
-                    value: '${stats.totalCustomers}',
-                    icon: Icons.people,
-                    iconColor: AppColors.primary,
+                const SizedBox(height: 8),
+              ],
+              // Concept A: Modern Fintech Anchor Ledger Card
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFF0B192C), // Deep Slate Navy
+                      Color(0xFF1E3A8A), // Deep Royal Navy
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                  StatCard(
-                    label: l10n.activeLoans,
-                    value: '${stats.activeLoans}',
-                    icon: Icons.request_quote,
-                    iconColor: AppColors.secondary,
-                  ),
-                  StatCard(
-                    label: l10n.todayCollection,
-                    value: CurrencyFormatter.format(stats.todayCollection),
-                    icon: Icons.today,
-                    iconColor: AppColors.success,
-                  ),
-                  StatCard(
-                    label: l10n.outstandingAmount,
-                    value: CurrencyFormatter.format(stats.outstandingAmount),
-                    icon: Icons.pending_actions,
-                    iconColor: AppColors.warning,
-                  ),
-                  StatCard(
-                    label: l10n.weekCollection,
-                    value: CurrencyFormatter.format(stats.weekCollection),
-                    icon: Icons.date_range,
-                    iconColor: AppColors.primary,
-                  ),
-                  StatCard(
-                    label: l10n.overdueInstallments,
-                    value: '${stats.overdueCount}',
-                    icon: Icons.warning_amber_rounded,
-                    iconColor: AppColors.error,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.collectionGrowth,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0B192C).withValues(alpha: 0.25),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
                     ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: compact ? 160 : 200,
-                child: GlassCard(
-                  child: LineChart(
-                    LineChartData(
-                      gridData: const FlGridData(show: false),
-                      titlesData: const FlTitlesData(show: false),
-                      borderData: FlBorderData(show: false),
-                      lineBarsData: [
-                        LineChartBarData(
-                          spots: List.generate(
-                            stats.weeklyTrend.length,
-                            (i) => FlSpot(
-                              i.toDouble(),
-                              stats.weeklyTrend[i],
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Top Row: Title & Progress Badge
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.account_balance_wallet_outlined,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'இன்றைய வசூல் இலக்கு (Today)',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          isCurved: true,
-                          color: AppColors.primary,
-                          barWidth: 3,
-                          dotData: const FlDotData(show: false),
-                          belowBarData: BarAreaData(
-                            show: true,
-                            color: AppColors.primary.withValues(alpha: 0.15),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.success.withValues(alpha: 0.25),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.success.withValues(alpha: 0.6)),
+                          ),
+                          child: Text(
+                            '$percentInt% வசூலானது',
+                            style: const TextStyle(
+                              color: Color(0xFF6EE7B7),
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ),
-              ),
-              if (!compact) ...[
-                const SizedBox(height: 16),
-                Text(
-                  l10n.areaPerformance,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 200,
-                  child: GlassCard(
-                    child: BarChart(
-                      BarChartData(
-                        alignment: BarChartAlignment.spaceAround,
-                        titlesData: FlTitlesData(
-                          bottomTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              getTitlesWidget: (value, meta) {
-                                final keys =
-                                    stats.areaPerformance.keys.toList();
-                                if (value.toInt() >= keys.length) {
-                                  return const SizedBox.shrink();
-                                }
-                                return Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Text(
-                                    keys[value.toInt()],
-                                    style: const TextStyle(fontSize: 10),
+                    const SizedBox(height: 12),
+
+                    // Metrics Row: Collected vs Outstanding
+                    Row(
+                      children: [
+                        // Left: Collected Amount
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Row(
+                                children: [
+                                  Icon(Icons.arrow_downward_rounded, size: 13, color: Color(0xFF6EE7B7)),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'வசூலானது',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
-                                );
-                              },
-                            ),
-                          ),
-                          leftTitles: const AxisTitles(
-                            sideTitles: SideTitles(showTitles: false),
-                          ),
-                          topTitles: const AxisTitles(
-                            sideTitles: SideTitles(showTitles: false),
-                          ),
-                          rightTitles: const AxisTitles(
-                            sideTitles: SideTitles(showTitles: false),
-                          ),
-                        ),
-                        gridData: const FlGridData(show: false),
-                        borderData: FlBorderData(show: false),
-                        barGroups: stats.areaPerformance.entries
-                            .toList()
-                            .asMap()
-                            .entries
-                            .map((e) {
-                          return BarChartGroupData(
-                            x: e.key,
-                            barRods: [
-                              BarChartRodData(
-                                toY: e.value.value,
-                                color: AppColors.primary,
-                                width: 16,
-                                borderRadius: BorderRadius.circular(6),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  CurrencyFormatter.format(stats.todayCollection),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.5,
+                                  ),
+                                ),
                               ),
                             ],
-                          );
-                        }).toList(),
+                          ),
+                        ),
+                        Container(
+                          height: 36,
+                          width: 1,
+                          color: Colors.white.withValues(alpha: 0.15),
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        // Right: Outstanding Amount
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Row(
+                                children: [
+                                  Icon(Icons.schedule_rounded, size: 13, color: Color(0xFFFCD34D)),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'நிலுவை',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  CurrencyFormatter.format(stats.outstandingAmount),
+                                  style: const TextStyle(
+                                    color: Color(0xFFFDE68A),
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Progress Bar
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 6,
+                        backgroundColor: Colors.white.withValues(alpha: 0.15),
+                        valueColor: const AlwaysStoppedAnimation<Color>(AppColors.success),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ],
           ),
         );

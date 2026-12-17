@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,6 +28,8 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
   final _addressController = TextEditingController();
   final _aadharController = TextEditingController();
   final _notesController = TextEditingController();
+  final _stopOrderController = TextEditingController(text: '1');
+  int _collectionDay = 1;
   String? _photoPath;
   String? _areaId;
   String? _collectorId;
@@ -34,10 +37,33 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
   List<UserModel> _collectors = [];
   bool _loading = true;
 
+  static const _days = [
+    MapEntry(1, 'திங்கள் / Monday'),
+    MapEntry(2, 'செவ்வாய் / Tuesday'),
+    MapEntry(3, 'புதன் / Wednesday'),
+    MapEntry(4, 'வியாழன் / Thursday'),
+    MapEntry(5, 'வெள்ளி / Friday'),
+    MapEntry(6, 'சனி / Saturday'),
+    MapEntry(7, 'ஞாயிறு / Sunday'),
+  ];
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _fatherController.dispose();
+    _phoneController.dispose();
+    _altPhoneController.dispose();
+    _addressController.dispose();
+    _aadharController.dispose();
+    _notesController.dispose();
+    _stopOrderController.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -58,6 +84,8 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
         _addressController.text = c.address ?? '';
         _aadharController.text = c.aadhar ?? '';
         _notesController.text = c.notes ?? '';
+        _stopOrderController.text = '${c.stopOrder}';
+        _collectionDay = c.collectionDay;
         _photoPath = c.photoPath;
         _areaId = c.areaId;
         _collectorId = c.collectorId;
@@ -76,6 +104,8 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final repo = ref.read(customerRepositoryProvider);
+    final stopOrder = int.tryParse(_stopOrderController.text.trim()) ?? 0;
+
     if (widget.customerId == null) {
       await repo.create(
         name: _nameController.text.trim(),
@@ -88,10 +118,11 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
         collectorId: _collectorId,
         photoPath: _photoPath,
         notes: _notesController.text.trim(),
+        collectionDay: _collectionDay,
+        stopOrder: stopOrder,
       );
     } else {
-      final existing =
-          await repo.getById(widget.customerId!);
+      final existing = await repo.getById(widget.customerId!);
       if (existing != null) {
         await repo.update(
           existing.copyWith(
@@ -105,6 +136,8 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
             collectorId: _collectorId,
             photoPath: _photoPath,
             notes: _notesController.text.trim(),
+            collectionDay: _collectionDay,
+            stopOrder: stopOrder,
             updatedAt: DateTime.now(),
           ),
         );
@@ -166,7 +199,7 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
                   radius: 48,
                   backgroundColor: AppColors.primary.withValues(alpha: 0.15),
                   backgroundImage:
-                      _photoPath != null ? NetworkImage(_photoPath!) : null,
+                      _photoPath != null ? FileImage(File(_photoPath!)) : null,
                   child: _photoPath == null
                       ? const Icon(Icons.camera_alt, size: 40)
                       : null,
@@ -177,7 +210,8 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
             TextFormField(
               controller: _nameController,
               decoration: InputDecoration(labelText: l10n.customerName),
-              validator: (v) => v == null || v.isEmpty ? l10n.customerName : null,
+              validator: (v) =>
+                  v == null || v.isEmpty ? l10n.customerName : null,
             ),
             TextFormField(
               controller: _fatherController,
@@ -205,25 +239,71 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
               keyboardType: TextInputType.number,
             ),
             DropdownButtonFormField<String>(
-              value: _areaId,
+              initialValue: _areaId,
+              isExpanded: true,
               decoration: InputDecoration(labelText: l10n.area),
               items: _areas
-                  .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
+                  .map((a) => DropdownMenuItem(
+                        value: a.id,
+                        child: Text(a.name, overflow: TextOverflow.ellipsis),
+                      ),)
                   .toList(),
-              onChanged: (v) => setState(() => _areaId = v),
+              onChanged: (v) {
+                setState(() {
+                  _areaId = v;
+                  if (v != null) {
+                    final matched = _areas.where((a) => a.id == v).firstOrNull;
+                    if (matched != null) {
+                      _collectionDay = matched.collectionDay;
+                    }
+                  }
+                });
+              },
             ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: _collectionDay,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'வசூல் நாள் (Collection Day)',
+                prefixIcon: Icon(Icons.calendar_today),
+              ),
+              items: _days
+                  .map(
+                    (d) => DropdownMenuItem(
+                      value: d.key,
+                      child: Text(d.value, overflow: TextOverflow.ellipsis),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) => setState(() => _collectionDay = v ?? 1),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _stopOrderController,
+              decoration: const InputDecoration(
+                labelText: 'பாதை வரிசை எண் (Route Stop #)',
+                prefixIcon: Icon(Icons.format_list_numbered),
+              ),
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _collectorId,
+              initialValue: _collectorId,
+              isExpanded: true,
               decoration: InputDecoration(labelText: l10n.collector),
               items: _collectors
-                  .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name)))
+                  .map((c) => DropdownMenuItem(
+                        value: c.id,
+                        child: Text(c.name, overflow: TextOverflow.ellipsis),
+                      ),)
                   .toList(),
               onChanged: (v) => setState(() => _collectorId = v),
             ),
             TextFormField(
               controller: _notesController,
               decoration: InputDecoration(labelText: l10n.notes),
-              maxLines: 3,
+              maxLines: 2,
             ),
             const SizedBox(height: 24),
             FilledButton(

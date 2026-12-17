@@ -14,7 +14,8 @@ class AreaRepositoryException implements Exception {
 }
 
 class AreaRepository {
-  AreaRepository({required SyncService syncService}) : _syncService = syncService;
+  AreaRepository({required SyncService syncService})
+      : _syncService = syncService;
 
   final SyncService _syncService;
 
@@ -22,7 +23,18 @@ class AreaRepository {
 
   Future<List<AreaModel>> getAll() async {
     final db = await _db;
-    final rows = await db.query('areas', orderBy: 'name ASC');
+    final rows = await db.query('areas', orderBy: 'route_order ASC, name ASC');
+    return rows.map(AreaModel.fromMap).toList();
+  }
+
+  Future<List<AreaModel>> getByDay(int day) async {
+    final db = await _db;
+    final rows = await db.query(
+      'areas',
+      where: 'collection_day = ?',
+      whereArgs: [day],
+      orderBy: 'route_order ASC, name ASC',
+    );
     return rows.map(AreaModel.fromMap).toList();
   }
 
@@ -56,6 +68,8 @@ class AreaRepository {
   Future<AreaModel> create({
     required String name,
     String? description,
+    int collectionDay = 1,
+    int routeOrder = 0,
   }) async {
     if (name.trim().isEmpty) {
       throw const AreaRepositoryException('Area name is required');
@@ -66,6 +80,8 @@ class AreaRepository {
       id: IdGenerator.uuid(),
       name: name.trim(),
       description: description?.trim(),
+      collectionDay: collectionDay,
+      routeOrder: routeOrder,
       createdAt: now,
       updatedAt: now,
       syncStatus: SyncStatus.pending,
@@ -104,15 +120,17 @@ class AreaRepository {
 
   Future<void> delete(String id) async {
     final db = await _db;
-    final customers = await db.query(
-      'customers',
-      where: 'area_id = ?',
-      whereArgs: [id],
-      limit: 1,
-    );
-    if (customers.isNotEmpty) {
+
+    final customerCount = Sqflite.firstIntValue(
+          await db.rawQuery(
+            'SELECT COUNT(*) FROM customers WHERE area_id = ?',
+            [id],
+          ),
+        ) ??
+        0;
+    if (customerCount > 0) {
       throw const AreaRepositoryException(
-        'Cannot delete area with assigned customers',
+        'Cannot delete area that contains customers',
       );
     }
 
@@ -121,11 +139,7 @@ class AreaRepository {
       throw AreaRepositoryException('Area not found: $id');
     }
 
-    final count = await db.delete(
-      'areas',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    final count = await db.delete('areas', where: 'id = ?', whereArgs: [id]);
     if (count == 0) {
       throw AreaRepositoryException('Area not found: $id');
     }
@@ -134,8 +148,19 @@ class AreaRepository {
       tableName: 'areas',
       recordId: id,
       operation: 'delete',
-      payload: area.toMap(),
+      payload: {'id': id},
     );
+  }
+
+  Future<int> getCustomerCount(String areaId) async {
+    final db = await _db;
+    return Sqflite.firstIntValue(
+          await db.rawQuery(
+            'SELECT COUNT(*) FROM customers WHERE area_id = ?',
+            [areaId],
+          ),
+        ) ??
+        0;
   }
 
   Future<void> _enqueueWrite(

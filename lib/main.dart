@@ -4,7 +4,6 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vasool_pro/app.dart';
 import 'package:vasool_pro/core/constants/app_constants.dart';
-import 'package:vasool_pro/core/services/firebase_service.dart';
 import 'package:vasool_pro/core/services/notification_service.dart';
 import 'package:vasool_pro/core/services/settings_service.dart';
 
@@ -23,10 +22,9 @@ Future<void> main() async {
   );
 
   try {
-    await container.read(firebaseServiceProvider).initialize();
     await container.read(notificationServiceProvider).initialize();
   } catch (_) {
-    // Firebase optional until configured
+    // Notification service initialization can fail gracefully
   }
 
   runApp(

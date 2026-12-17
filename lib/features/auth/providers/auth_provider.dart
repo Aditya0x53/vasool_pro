@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:vasool_pro/core/constants/app_constants.dart';
 import 'package:vasool_pro/core/providers/repository_providers.dart';
 import 'package:vasool_pro/data/models/user_model.dart';
 
@@ -75,12 +76,41 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  Future<bool> createUser({
+    required String username,
+    required String password,
+    required String name,
+    String? phone,
+    required UserRole role,
+    String? areaId,
+    List<String> servedAreas = const [],
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final repo = _ref.read(authRepositoryProvider);
+      await repo.createUser(
+        username: username,
+        password: password,
+        name: name,
+        phone: phone,
+        role: role,
+        areaId: areaId,
+        servedAreas: servedAreas,
+      );
+      state = state.copyWith(isLoading: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
+    }
+  }
+
   Future<bool> loginWithBiometric() async {
     try {
       final canCheck = await _localAuth.canCheckBiometrics;
       if (!canCheck) return false;
       final authenticated = await _localAuth.authenticate(
-        localizedReason: 'வசூல் PRO - கைரேகை உள்நுழைவு',
+        localizedReason: 'வசூல PRO - கைரேகை உள்நுழைவு',
         options: const AuthenticationOptions(biometricOnly: true),
       );
       if (!authenticated) return false;

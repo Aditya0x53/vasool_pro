@@ -82,12 +82,21 @@ class AuthRepository {
 
   Future<void> logout() => setCurrentUser(null);
 
+  Future<bool> verifyCurrentUserPassword(String password) async {
+    final user = await getCurrentUser();
+    if (user == null) return false;
+    final hash = HashUtils.hashPassword(password);
+    return user.passwordHash == hash;
+  }
+
   Future<UserModel> createUser({
     required String username,
     required String password,
     required String name,
     String? phone,
     required UserRole role,
+    String? areaId,
+    List<String> servedAreas = const [],
   }) async {
     if (username.trim().isEmpty) {
       throw const AuthException('Username is required');
@@ -121,6 +130,8 @@ class AuthRepository {
       createdAt: now,
       updatedAt: now,
       syncStatus: SyncStatus.pending,
+      areaId: areaId,
+      servedAreas: servedAreas,
     );
 
     await db.insert('users', user.toMap());
@@ -192,7 +203,7 @@ class AuthRepository {
 
   String? _readPinHash() {
     if (_pinBox != null) {
-      return _pinBox!.get(_pinHashKey) as String?;
+      return _pinBox.get(_pinHashKey) as String?;
     }
     return _prefs.getString(_pinHashKey);
   }
@@ -200,9 +211,9 @@ class AuthRepository {
   Future<void> _writePinHash(String? hash) async {
     if (_pinBox != null) {
       if (hash == null) {
-        await _pinBox!.delete(_pinHashKey);
+        await _pinBox.delete(_pinHashKey);
       } else {
-        await _pinBox!.put(_pinHashKey, hash);
+        await _pinBox.put(_pinHashKey, hash);
       }
       return;
     }

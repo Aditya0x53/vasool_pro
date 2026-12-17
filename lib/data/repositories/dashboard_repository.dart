@@ -54,11 +54,14 @@ class DashboardRepository {
       todayEnd,
     );
 
-    final outstandingRow = await db.rawQuery('''
+    final outstandingRow = await db.rawQuery(
+      '''
       SELECT COALESCE(SUM(total_repayment - paid_amount), 0) AS outstanding
       FROM loans
       WHERE status = ?
-    ''', [LoanStatus.active.value]);
+    ''',
+      [LoanStatus.active.value],
+    );
     final outstandingAmount =
         (outstandingRow.first['outstanding'] as num?)?.toDouble() ?? 0;
 
@@ -106,11 +109,15 @@ class DashboardRepository {
     DateTime start,
     DateTime end,
   ) async {
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT COALESCE(SUM(amount + penalty), 0) AS total
       FROM collections
       WHERE collection_date >= ? AND collection_date < ?
-    ''', [start.toIso8601String(), end.toIso8601String()]);
+        AND (is_revoked = 0 OR is_revoked IS NULL)
+    ''',
+      [start.toIso8601String(), end.toIso8601String()],
+    );
 
     return (rows.first['total'] as num?)?.toDouble() ?? 0;
   }
@@ -136,14 +143,18 @@ class DashboardRepository {
     DateTime start,
     DateTime end,
   ) async {
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT a.name AS label, COALESCE(SUM(c.amount + c.penalty), 0) AS total
       FROM collections c
       LEFT JOIN areas a ON c.area_id = a.id
       WHERE c.collection_date >= ? AND c.collection_date < ?
+        AND (c.is_revoked = 0 OR c.is_revoked IS NULL)
       GROUP BY c.area_id, a.name
       ORDER BY total DESC
-    ''', [start.toIso8601String(), end.toIso8601String()]);
+    ''',
+      [start.toIso8601String(), end.toIso8601String()],
+    );
 
     return {
       for (final row in rows)
@@ -157,14 +168,18 @@ class DashboardRepository {
     DateTime start,
     DateTime end,
   ) async {
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT u.name AS label, COALESCE(SUM(c.amount + c.penalty), 0) AS total
       FROM collections c
       LEFT JOIN users u ON c.collector_id = u.id
       WHERE c.collection_date >= ? AND c.collection_date < ?
+        AND (c.is_revoked = 0 OR c.is_revoked IS NULL)
       GROUP BY c.collector_id, u.name
       ORDER BY total DESC
-    ''', [start.toIso8601String(), end.toIso8601String()]);
+    ''',
+      [start.toIso8601String(), end.toIso8601String()],
+    );
 
     return {
       for (final row in rows)

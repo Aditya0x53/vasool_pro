@@ -43,6 +43,15 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    _principalController.dispose();
+    _interestController.dispose();
+    _weeksController.dispose();
+    _feeController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadCustomers() async {
     _customers = await ref.read(customerRepositoryProvider).getAll();
     setState(() {});
@@ -71,10 +80,14 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           DropdownButtonFormField<String>(
-            value: _customerId,
+            initialValue: _customerId,
+            isExpanded: true,
             decoration: InputDecoration(labelText: l10n.customer),
             items: _customers
-                .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name)))
+                .map((c) => DropdownMenuItem(
+                      value: c.id,
+                      child: Text(c.name, overflow: TextOverflow.ellipsis),
+                    ),)
                 .toList(),
             onChanged: (v) => setState(() => _customerId = v),
           ),

@@ -16,6 +16,10 @@ class CollectionModel {
     this.paymentType = PaymentType.full,
     this.latitude,
     this.longitude,
+    this.isRevoked = false,
+    this.revokedAt,
+    this.revokedBy,
+    this.revokeReason,
     required this.createdAt,
     required this.updatedAt,
     this.syncStatus = SyncStatus.synced,
@@ -35,9 +39,61 @@ class CollectionModel {
   final PaymentType paymentType;
   final double? latitude;
   final double? longitude;
+  final bool isRevoked;
+  final DateTime? revokedAt;
+  final String? revokedBy;
+  final String? revokeReason;
   final DateTime createdAt;
   final DateTime updatedAt;
   final SyncStatus syncStatus;
+
+  CollectionModel copyWith({
+    String? id,
+    String? customerId,
+    String? loanId,
+    String? installmentId,
+    double? amount,
+    DateTime? collectionDate,
+    String? collectorId,
+    String? areaId,
+    String? notes,
+    String? receiptNumber,
+    double? penalty,
+    PaymentType? paymentType,
+    double? latitude,
+    double? longitude,
+    bool? isRevoked,
+    DateTime? revokedAt,
+    String? revokedBy,
+    String? revokeReason,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    SyncStatus? syncStatus,
+  }) {
+    return CollectionModel(
+      id: id ?? this.id,
+      customerId: customerId ?? this.customerId,
+      loanId: loanId ?? this.loanId,
+      installmentId: installmentId ?? this.installmentId,
+      amount: amount ?? this.amount,
+      collectionDate: collectionDate ?? this.collectionDate,
+      collectorId: collectorId ?? this.collectorId,
+      areaId: areaId ?? this.areaId,
+      notes: notes ?? this.notes,
+      receiptNumber: receiptNumber ?? this.receiptNumber,
+      penalty: penalty ?? this.penalty,
+      paymentType: paymentType ?? this.paymentType,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      isRevoked: isRevoked ?? this.isRevoked,
+      revokedAt: revokedAt ?? this.revokedAt,
+      revokedBy: revokedBy ?? this.revokedBy,
+      revokeReason: revokeReason ?? this.revokeReason,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      syncStatus: syncStatus ?? this.syncStatus,
+    );
+  }
 
   Map<String, dynamic> toMap() => {
         'id': id,
@@ -54,6 +110,10 @@ class CollectionModel {
         'payment_type': paymentType.value,
         'latitude': latitude,
         'longitude': longitude,
+        'is_revoked': isRevoked ? 1 : 0,
+        'revoked_at': revokedAt?.toIso8601String(),
+        'revoked_by': revokedBy,
+        'revoke_reason': revokeReason,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
         'sync_status': syncStatus.name,
@@ -75,6 +135,12 @@ class CollectionModel {
       paymentType: PaymentTypeX.fromString(map['payment_type'] as String),
       latitude: (map['latitude'] as num?)?.toDouble(),
       longitude: (map['longitude'] as num?)?.toDouble(),
+      isRevoked: (map['is_revoked'] as num?)?.toInt() == 1,
+      revokedAt: map['revoked_at'] != null
+          ? DateTime.parse(map['revoked_at'] as String)
+          : null,
+      revokedBy: map['revoked_by'] as String?,
+      revokeReason: map['revoke_reason'] as String?,
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
       syncStatus: SyncStatus.values.firstWhere(

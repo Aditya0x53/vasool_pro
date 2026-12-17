@@ -1,4 +1,5 @@
 import 'package:vasool_pro/core/constants/app_constants.dart';
+import 'dart:convert';
 
 class UserModel {
   const UserModel({
@@ -12,6 +13,8 @@ class UserModel {
     required this.createdAt,
     required this.updatedAt,
     this.syncStatus = SyncStatus.synced,
+    this.areaId,
+    this.servedAreas = const [],
   });
 
   final String id;
@@ -24,6 +27,8 @@ class UserModel {
   final DateTime createdAt;
   final DateTime updatedAt;
   final SyncStatus syncStatus;
+  final String? areaId; // Primary area (maybe for admin? keep for compatibility)
+  final List<String> servedAreas; // List of area IDs the user serves (for customers)
 
   bool get isAdmin => role == UserRole.admin;
 
@@ -38,6 +43,8 @@ class UserModel {
     DateTime? createdAt,
     DateTime? updatedAt,
     SyncStatus? syncStatus,
+    String? areaId,
+    List<String>? servedAreas,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -50,6 +57,8 @@ class UserModel {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       syncStatus: syncStatus ?? this.syncStatus,
+      areaId: areaId ?? this.areaId,
+      servedAreas: servedAreas ?? this.servedAreas,
     );
   }
 
@@ -64,9 +73,19 @@ class UserModel {
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
         'sync_status': syncStatus.name,
+        'area_id': areaId,
+        'served_areas': jsonEncode(servedAreas),
       };
 
   factory UserModel.fromMap(Map<String, dynamic> map) {
+    List<String> served = [];
+    if (map['served_areas'] != null) {
+      try {
+        served = List<String>.from(jsonDecode(map['served_areas'] as String));
+      } catch (_) {
+        served = [];
+      }
+    }
     return UserModel(
       id: map['id'] as String,
       username: map['username'] as String,
@@ -81,6 +100,8 @@ class UserModel {
         (e) => e.name == map['sync_status'],
         orElse: () => SyncStatus.synced,
       ),
+      areaId: map['area_id'] as String?,
+      servedAreas: served,
     );
   }
 }

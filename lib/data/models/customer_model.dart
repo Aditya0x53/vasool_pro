@@ -15,6 +15,8 @@ class CustomerModel {
     this.notes,
     this.latitude,
     this.longitude,
+    this.collectionDay = 1,
+    this.stopOrder = 0,
     required this.createdAt,
     required this.updatedAt,
     this.syncStatus = SyncStatus.synced,
@@ -33,6 +35,8 @@ class CustomerModel {
   final String? notes;
   final double? latitude;
   final double? longitude;
+  final int collectionDay; // 1 = Mon ... 7 = Sun
+  final int stopOrder; // Walking sequence in the street
   final DateTime createdAt;
   final DateTime updatedAt;
   final SyncStatus syncStatus;
@@ -51,6 +55,8 @@ class CustomerModel {
     String? notes,
     double? latitude,
     double? longitude,
+    int? collectionDay,
+    int? stopOrder,
     DateTime? createdAt,
     DateTime? updatedAt,
     SyncStatus? syncStatus,
@@ -69,6 +75,8 @@ class CustomerModel {
       notes: notes ?? this.notes,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
+      collectionDay: collectionDay ?? this.collectionDay,
+      stopOrder: stopOrder ?? this.stopOrder,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       syncStatus: syncStatus ?? this.syncStatus,
@@ -89,6 +97,8 @@ class CustomerModel {
         'notes': notes,
         'latitude': latitude,
         'longitude': longitude,
+        'collection_day': collectionDay,
+        'stop_order': stopOrder,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
         'sync_status': syncStatus.name,
@@ -109,6 +119,8 @@ class CustomerModel {
       notes: map['notes'] as String?,
       latitude: (map['latitude'] as num?)?.toDouble(),
       longitude: (map['longitude'] as num?)?.toDouble(),
+      collectionDay: (map['collection_day'] as num?)?.toInt() ?? 1,
+      stopOrder: (map['stop_order'] as num?)?.toInt() ?? 0,
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
       syncStatus: SyncStatus.values.firstWhere(

@@ -22,10 +22,11 @@ class CollectionRepository {
 
   Future<Database> get _db => AppDatabase.instance.database;
 
-  Future<List<CollectionModel>> getAll() async {
+  Future<List<CollectionModel>> getAll({bool includeRevoked = false}) async {
     final db = await _db;
     final rows = await db.query(
       'collections',
+      where: includeRevoked ? null : 'is_revoked = 0 OR is_revoked IS NULL',
       orderBy: 'collection_date DESC',
     );
     return rows.map(CollectionModel.fromMap).toList();
@@ -43,22 +44,32 @@ class CollectionRepository {
     return CollectionModel.fromMap(rows.first);
   }
 
-  Future<List<CollectionModel>> getByCustomer(String customerId) async {
+  Future<List<CollectionModel>> getByCustomer(
+    String customerId, {
+    bool includeRevoked = true,
+  }) async {
     final db = await _db;
     final rows = await db.query(
       'collections',
-      where: 'customer_id = ?',
+      where: includeRevoked
+          ? 'customer_id = ?'
+          : 'customer_id = ? AND (is_revoked = 0 OR is_revoked IS NULL)',
       whereArgs: [customerId],
       orderBy: 'collection_date DESC',
     );
     return rows.map(CollectionModel.fromMap).toList();
   }
 
-  Future<List<CollectionModel>> getByLoan(String loanId) async {
+  Future<List<CollectionModel>> getByLoan(
+    String loanId, {
+    bool includeRevoked = false,
+  }) async {
     final db = await _db;
     final rows = await db.query(
       'collections',
-      where: 'loan_id = ?',
+      where: includeRevoked
+          ? 'loan_id = ?'
+          : 'loan_id = ? AND (is_revoked = 0 OR is_revoked IS NULL)',
       whereArgs: [loanId],
       orderBy: 'collection_date DESC',
     );
@@ -68,11 +79,15 @@ class CollectionRepository {
   Future<List<CollectionModel>> getByDateRange({
     required DateTime start,
     required DateTime end,
+    bool includeRevoked = false,
   }) async {
     final db = await _db;
+    final whereClause = includeRevoked
+        ? 'collection_date >= ? AND collection_date <= ?'
+        : 'collection_date >= ? AND collection_date <= ? AND (is_revoked = 0 OR is_revoked IS NULL)';
     final rows = await db.query(
       'collections',
-      where: 'collection_date >= ? AND collection_date <= ?',
+      where: whereClause,
       whereArgs: [start.toIso8601String(), end.toIso8601String()],
       orderBy: 'collection_date DESC',
     );
@@ -246,6 +261,129 @@ class CollectionRepository {
     return collection;
   }
 
+  Future<CollectionModel> revokeCollection({
+    required String collectionId,
+    required String reason,
+    required String userId,
+  }) async {
+    final db = await _db;
+    final now = DateTime.now();
+
+    final rows = await db.query(
+      'collections',
+      where: 'id = ?',
+      whereArgs: [collectionId],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      throw const CollectionRepositoryException('Collection not found');
+    }
+    final existing = CollectionModel.fromMap(rows.first);
+    if (existing.isRevoked) {
+      throw const CollectionRepositoryException(
+        'This collection has already been revoked',
+      );
+    }
+
+    late final CollectionModel revokedCollection;
+
+    await db.transaction((txn) async {
+      // 1. Reverse loan balance if applicable
+      if (existing.loanId != null && existing.amount > 0) {
+        final loanRows = await txn.query(
+          'loans',
+          where: 'id = ?',
+          whereArgs: [existing.loanId!],
+          limit: 1,
+        );
+        if (loanRows.isNotEmpty) {
+          final loan = LoanModel.fromMap(loanRows.first);
+          final newPaid =
+              (loan.paidAmount - existing.amount).clamp(0.0, double.infinity);
+          await txn.update(
+            'loans',
+            {
+              'paid_amount': newPaid,
+              'status': LoanStatus.active.value,
+              'updated_at': now.toIso8601String(),
+              'sync_status': SyncStatus.pending.name,
+            },
+            where: 'id = ?',
+            whereArgs: [loan.id],
+          );
+        }
+      }
+
+      // 2. Reverse installment if applicable
+      if (existing.installmentId != null && existing.amount > 0) {
+        final instRows = await txn.query(
+          'installments',
+          where: 'id = ?',
+          whereArgs: [existing.installmentId!],
+          limit: 1,
+        );
+        if (instRows.isNotEmpty) {
+          final inst = instRows.first;
+          final currentPaid = (inst['paid_amount'] as num?)?.toDouble() ?? 0.0;
+          final targetAmount = (inst['amount'] as num?)?.toDouble() ?? 0.0;
+          final newPaid =
+              (currentPaid - existing.amount).clamp(0.0, double.infinity);
+          final newStatus = newPaid <= 0
+              ? InstallmentStatus.pending.value
+              : (newPaid < targetAmount
+                  ? InstallmentStatus.partial.value
+                  : InstallmentStatus.paid.value);
+          await txn.update(
+            'installments',
+            {
+              'paid_amount': newPaid,
+              'status': newStatus,
+              'updated_at': now.toIso8601String(),
+              'sync_status': SyncStatus.pending.name,
+            },
+            where: 'id = ?',
+            whereArgs: [existing.installmentId!],
+          );
+        }
+      }
+
+      // 3. Mark collection as revoked
+      revokedCollection = existing.copyWith(
+        isRevoked: true,
+        revokedAt: now,
+        revokedBy: userId,
+        revokeReason: reason.trim(),
+        updatedAt: now,
+        syncStatus: SyncStatus.pending,
+      );
+
+      await txn.update(
+        'collections',
+        revokedCollection.toMap(),
+        where: 'id = ?',
+        whereArgs: [collectionId],
+      );
+
+      // 4. Log in audit_logs
+      final auditId = IdGenerator.uuid();
+      await txn.insert('audit_logs', {
+        'id': auditId,
+        'action': 'REVOKE_COLLECTION',
+        'entity_type': 'collections',
+        'entity_id': collectionId,
+        'user_id': userId,
+        'details':
+            'Amount: ${existing.amount}, Receipt: ${existing.receiptNumber}, Reason: $reason',
+        'created_at': now.toIso8601String(),
+        'updated_at': now.toIso8601String(),
+        'sync_status': 'pending',
+      });
+    });
+
+    await _syncService.markPending(db, 'collections', collectionId);
+    return revokedCollection;
+  }
+
   Future<_PaymentResult> _applyPayment({
     required Transaction txn,
     required LoanModel loan,
@@ -285,8 +423,7 @@ class CollectionRepository {
 
       final rows = await txn.query(
         'installments',
-        where:
-            'loan_id = ? AND status IN (?, ?, ?)',
+        where: 'loan_id = ? AND status IN (?, ?, ?)',
         whereArgs: [
           loan.id,
           statuses[0],

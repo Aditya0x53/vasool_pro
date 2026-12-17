@@ -11,7 +11,7 @@ class SyncService {
 
   Future<bool> get isOnline async {
     final result = await _connectivity.checkConnectivity();
-    return !result.contains(ConnectivityResult.none);
+    return result.any((r) => r != ConnectivityResult.none);
   }
 
   Future<void> enqueue({
@@ -40,10 +40,15 @@ class SyncService {
       final queue = await db.query('sync_queue', orderBy: 'id ASC');
 
       for (final item in queue) {
-        // Firebase Firestore sync placeholder - marks as synced when online
+        // Local sync mechanism - marks as synced when online
+        final table = item['table_name'] as String;
+        final updates = <String, dynamic>{'sync_status': 'synced'};
+        if (table != 'audit_logs') {
+          updates['updated_at'] = DateTime.now().toIso8601String();
+        }
         await db.update(
-          item['table_name'] as String,
-          {'sync_status': 'synced', 'updated_at': DateTime.now().toIso8601String()},
+          table,
+          updates,
           where: 'id = ?',
           whereArgs: [item['record_id']],
         );

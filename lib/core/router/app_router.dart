@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vasool_pro/core/constants/app_constants.dart';
+import 'package:vasool_pro/core/services/settings_service.dart';
 import 'package:vasool_pro/features/auth/providers/auth_provider.dart';
+import 'package:vasool_pro/features/auth/presentation/admin_signup_screen.dart';
 import 'package:vasool_pro/features/auth/presentation/login_screen.dart';
 import 'package:vasool_pro/features/auth/presentation/pin_lock_screen.dart';
 import 'package:vasool_pro/features/splash/presentation/splash_screen.dart';
@@ -14,12 +15,14 @@ import 'package:vasool_pro/features/customers/presentation/customer_profile_scre
 import 'package:vasool_pro/features/loans/presentation/loan_form_screen.dart';
 import 'package:vasool_pro/features/areas/presentation/areas_screen.dart';
 import 'package:vasool_pro/features/dashboard/presentation/global_search_screen.dart';
+import 'package:vasool_pro/features/settings/presentation/settings_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
+  final settings = ref.watch(settingsProvider);
 
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
@@ -27,16 +30,22 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: _RouterRefresh(ref),
     redirect: (context, state) {
       final loc = state.matchedLocation;
-      final publicRoutes = ['/splash', '/login', '/pin'];
+      final publicRoutes = ['/splash', '/login', '/pin', '/admin-signup'];
       final isPublic = publicRoutes.contains(loc);
 
       if (authState.isLoading && loc == '/splash') return null;
 
       if (!authState.isAuthenticated) {
+        // If onboarding not completed, go to admin signup (public route)
+        if (!settings.hasSeenOnboarding) {
+          return isPublic ? null : '/admin-signup';
+        }
+        // Otherwise normal login flow
         return isPublic ? null : '/login';
       }
 
-      if (loc == '/splash' || loc == '/login') return '/home';
+      // Authenticated user handling
+      if (loc == '/splash' || loc == '/login' || loc == '/admin-signup') return '/home';
       if (authState.requiresPin && loc != '/pin') return '/pin';
       return null;
     },
@@ -48,6 +57,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/login',
         builder: (_, __) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/admin-signup',
+        builder: (_, __) => const AdminSignupScreen(),
       ),
       GoRoute(
         path: '/pin',
@@ -66,7 +79,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/quick-pay',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (_, __) => const QuickPayScreen(),
+        builder: (_, state) {
+          final customerId = state.uri.queryParameters['customerId'];
+          final amountStr = state.uri.queryParameters['amount'];
+          final defaultAmount =
+              amountStr != null ? double.tryParse(amountStr) : null;
+          return QuickPayScreen(
+            customerId: customerId,
+            defaultAmount: defaultAmount,
+          );
+        },
       ),
       GoRoute(
         path: '/receipt/:id',
@@ -111,6 +133,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, __) => const GlobalSearchScreen(),
       ),
+      GoRoute(
+        path: '/settings',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, __) => const SettingsScreen(),
+      ),
     ],
   );
 });
@@ -118,6 +145,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 class _RouterRefresh extends ChangeNotifier {
   _RouterRefresh(this.ref) {
     ref.listen(authProvider, (_, __) => notifyListeners());
+    ref.listen(settingsProvider, (_, __) => notifyListeners());
   }
   final Ref ref;
 }

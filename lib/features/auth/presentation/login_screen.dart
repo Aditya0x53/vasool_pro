@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vasool_pro/app.dart';
+import 'package:vasool_pro/core/widgets/restore_backup_sheet.dart';
 import 'package:vasool_pro/core/constants/app_constants.dart';
 import 'package:vasool_pro/core/services/settings_service.dart';
 import 'package:vasool_pro/features/auth/providers/auth_provider.dart';
@@ -51,6 +52,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
             );
       }
+      if (!mounted) return;
       context.go('/home');
     } else {
       final l10n = context.l10n;
@@ -81,8 +83,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 40),
-                Icon(Icons.account_balance_wallet_rounded,
-                    size: 72, color: AppColors.primary),
+                const Icon(Icons.account_balance_wallet_rounded,
+                    size: 72, color: AppColors.primary,),
                 const SizedBox(height: 16),
                 Text(
                   l10n.appTitle,
@@ -164,7 +166,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: OutlinedButton.icon(
                         onPressed: _biometricLogin,
                         icon: const Icon(Icons.fingerprint),
-                        label: Text(l10n.fingerprintLogin),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(l10n.fingerprintLogin),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -172,7 +177,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: OutlinedButton.icon(
                         onPressed: () => context.push('/pin'),
                         icon: const Icon(Icons.pin),
-                        label: Text(l10n.pinLogin),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(l10n.pinLogin),
+                        ),
                       ),
                     ),
                   ],
@@ -196,6 +204,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     );
                   },
                   child: Text(l10n.forgotPassword),
+                ),
+                TextButton.icon(
+                  onPressed: () => showRestoreBackupSheet(context, ref),
+                  icon: const Icon(Icons.restore_outlined, size: 18),
+                  label: const Text('பழைய காப்புநகல் மீட்டமை (Restore Backup)'),
                 ),
               ],
             ),

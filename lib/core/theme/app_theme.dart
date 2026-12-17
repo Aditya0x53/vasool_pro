@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:vasool_pro/core/constants/app_constants.dart';
 
 class AppTheme {
@@ -11,7 +10,7 @@ class AppTheme {
       primary: AppColors.primary,
       secondary: AppColors.secondary,
       brightness: Brightness.light,
-      surface: const Color(0xFFF8FAFC),
+      surface: Colors.white,
     );
 
     return _baseTheme(colorScheme, Brightness.light);
@@ -19,9 +18,9 @@ class AppTheme {
 
   static ThemeData dark() {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      primary: AppColors.primary,
-      secondary: AppColors.secondary,
+      seedColor: AppColors.primaryLight,
+      primary: AppColors.primaryLight,
+      secondary: Colors.white,
       brightness: Brightness.dark,
       surface: const Color(0xFF1E293B),
     );
@@ -30,14 +29,12 @@ class AppTheme {
   }
 
   static ThemeData _baseTheme(ColorScheme colorScheme, Brightness brightness) {
-    final tamilTextTheme = GoogleFonts.notoSansTamilTextTheme();
-    final textTheme = tamilTextTheme.apply(
-      bodyColor: brightness == Brightness.dark
-          ? Colors.white.withValues(alpha: 0.92)
-          : AppColors.secondary,
-      displayColor: brightness == Brightness.dark
-          ? Colors.white
-          : AppColors.secondary,
+    final isDark = brightness == Brightness.dark;
+    final baseTextTheme = Typography.material2021().englishLike;
+
+    final textTheme = baseTextTheme.apply(
+      bodyColor: isDark ? Colors.white.withValues(alpha: 0.92) : AppColors.textPrimary,
+      displayColor: isDark ? Colors.white : AppColors.textPrimary,
     );
 
     return ThemeData(
@@ -45,69 +42,87 @@ class AppTheme {
       colorScheme: colorScheme,
       brightness: brightness,
       textTheme: textTheme,
-      scaffoldBackgroundColor: brightness == Brightness.dark
-          ? const Color(0xFF0B1220)
-          : const Color(0xFFF1F5F9),
+      scaffoldBackgroundColor: isDark ? const Color(0xFF0F172A) : AppColors.background,
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: Colors.transparent,
-        foregroundColor: brightness == Brightness.dark
-            ? Colors.white
-            : AppColors.secondary,
-        titleTextStyle: textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.w700,
+        backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
+        foregroundColor: isDark ? Colors.white : AppColors.secondary,
+        titleTextStyle: const TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
         ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: isDark ? const Color(0xFF334155) : AppColors.cardBorder,
+            width: 1,
+          ),
         ),
-        color: brightness == Brightness.dark
-            ? const Color(0xFF1E293B)
-            : Colors.white,
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: brightness == Brightness.dark
-            ? const Color(0xFF334155)
-            : Colors.white,
+        fillColor: isDark ? const Color(0xFF334155) : Colors.white,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(
+            color: isDark ? const Color(0xFF475569) : AppColors.cardBorder,
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(
+            color: isDark ? const Color(0xFF475569) : AppColors.cardBorder,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.primary, width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
       navigationBarTheme: NavigationBarThemeData(
         elevation: 0,
-        height: 72,
-        indicatorColor: AppColors.primary.withValues(alpha: 0.15),
+        height: 68,
+        backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
+        indicatorColor: AppColors.primary.withValues(alpha: 0.12),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return textTheme.labelMedium?.copyWith(
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          return textTheme.labelSmall?.copyWith(
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
             color: selected
                 ? AppColors.primary
-                : (brightness == Brightness.dark
-                    ? Colors.white70
-                    : AppColors.secondary.withValues(alpha: 0.6)),
+                : (isDark ? Colors.white60 : AppColors.textSecondary),
           );
         }),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        elevation: 4,
+        elevation: 3,
       ),
       dividerTheme: DividerThemeData(
-        color: brightness == Brightness.dark
-            ? Colors.white12
-            : Colors.black12,
+        color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+        thickness: 1,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
